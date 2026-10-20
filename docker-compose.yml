@@ -1,0 +1,16 @@
+# Basis data lokal (PostgreSQL + PostGIS). Aplikasi iterasi ini belum memakainya (repositori demo di memori);
+# adapter Postgres adalah BL-024. Migrasi awal ada di db/migrations.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: geobiz
+      POSTGRES_PASSWORD: geobiz
+      POSTGRES_DB: geobiz
+    ports:
+      - '5432:5432'
+    volumes:
+      - geobiz-db:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+volumes:
+  geobiz-db:
