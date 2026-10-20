@@ -2,7 +2,9 @@ import { checkComparability } from './comparability';
 import { checkScoreEligibility, isMethodActive } from './eligibility';
 import { fingerprint, stableStringify } from './hash';
 import { computeIndicators } from './indicators';
+import { buildFactors, methodSpec } from './scoring';
 import type {
+  AnalysisFactors,
   AnalysisInput,
   AnalysisResult,
   AnalysisStatus,
@@ -39,9 +41,11 @@ export function runAnalysis(input: AnalysisInput): AnalysisResult {
 
   let status: AnalysisStatus = 'CANNOT_ASSESS';
   let scores: AnalysisResult['scores'] = null;
+  let factors: AnalysisFactors | null = null;
 
   if (eligibility.eligible && isMethodActive(input.method) && input.method.evaluator) {
     scores = input.method.evaluator(cells, regions);
+    factors = buildFactors(cells, regions, methodSpec(input.method), scores);
     status = 'SCORED';
   } else if (eligibility.reasons.every((r) => NON_BLOCKING_FOR_COMPARISON.has(r))) {
     status = 'COMPARED_ONLY';
@@ -100,6 +104,7 @@ export function runAnalysis(input: AnalysisInput): AnalysisResult {
     missingInfo,
     datasets: usedDatasets,
     scores,
+    factors,
     method: input.method ? { id: input.method.id, version: input.method.version } : null,
     isDemo: usedDatasets.some((d) => d.sourceKind === 'DEMO'),
     inputHash,

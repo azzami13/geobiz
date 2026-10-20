@@ -1,11 +1,12 @@
 # GeoBiz Radar
 
 WebGIS, Business Intelligence, dan AI untuk membandingkan potensi wilayah. MVP: kafe/restoran di Jawa Barat.
-Versi ini adalah **irisan vertikal pertama** (iterasi I-0 sampai I-2 pada Backlog): mesin domain yang teruji, API analisis,
-UI pemilihan wilayah dan hasil perbandingan, dan ekspor CSV, seluruhnya dengan **data contoh (DEMO)**.
+Versi ini adalah **prototipe UI lengkap** (irisan vertikal I-0 sampai I-4, ditambah kerangka EP-09, EP-10, EP-11, dan EP-12):
+seluruh layar SCR-01 sampai SCR-11 ada dan dapat dijalankan, dengan **data contoh (DEMO)**.
 
 > Semua angka dan wilayah di versi ini fiktif. Hasilnya bukan analisis bisnis.
 > Skor potensi sengaja **belum aktif**: rumus menunggu persetujuan (gerbang G-2, Lampiran B SRS) dan data nyata menunggu audit (G-1).
+> Karena itu jalur UI untuk skor dan peringkat sudah ada dan sudah diuji, tetapi belum pernah menampilkan skor pada data demo.
 
 ## Menjalankan
 
@@ -25,10 +26,10 @@ Basis data (opsional, belum dipakai aplikasi pada iterasi ini): `docker compose 
 
 | Bagian                                                                                              | Status                                                 |
 | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `packages/domain`: keterbandingan, kelayakan, indikator turunan, orkestrasi analisis, sidik masukan | Selesai dan teruji (26 kasus, memakai ID `TC-DOM-xxx`) |
-| `packages/contracts`: skema Zod permintaan dan kode galat                                           | Selesai                                                |
+| `packages/domain`: keterbandingan, kelayakan, indikator turunan, orkestrasi analisis, sidik masukan, metode skor berversi, faktor | Selesai dan teruji (37 kasus, ID `TC-DOM-xxx`) |
+| `packages/contracts`: skema Zod permintaan, kode galat, prospek, penjelasan, payload bukti        | Selesai                                                |
 | `packages/data-access`: antarmuka repositori + data demo di memori + peta demo                      | Selesai (adapter Postgres: BL-024)                     |
-| `apps/web`: Beranda, Analisis baru (peta + daftar), Hasil, API `/api/v1`, ekspor CSV                | Selesai untuk data demo                                |
+| `apps/web`: 11 layar (Beranda, Jelajah, Analisis baru, Hasil, Sumber, Prospek, Katalog, Metode, Masuk, Daftar, Akun) + API `/api/v1` + ekspor CSV/PDF | Selesai untuk data demo |
 | `db/migrations/001_init.sql`: skema inti sesuai Data Dictionary                                     | Ditulis, **belum dijalankan** terhadap Postgres        |
 | `.claude/`: aturan, skill, dan hook format otomatis                                                 | Siap pakai (lihat bawah)                               |
 
@@ -40,8 +41,42 @@ Basis data (opsional, belum dipakai aplikasi pada iterasi ini): `docker compose 
 | POST   | `/api/v1/analyses`                 | Jalankan analisis `{ scenario, geoLevel, regionCodes[] }` |
 | GET    | `/api/v1/analyses/{id}`            | Ambil hasil kanonis                                       |
 | GET    | `/api/v1/analyses/{id}/export.csv` | Unduh CSV (dari hasil yang sama)                          |
+| GET    | `/api/v1/analyses/{id}/export.pdf` | Unduh PDF (dari hasil yang sama)                          |
+| POST   | `/api/v1/analyses/{id}/explanation` | Buat penjelasan (AI opsional, fallback templat)         |
+| GET    | `/api/v1/regions` · `/api/v1/scenarios` · `/api/v1/datasets` · `/api/v1/availability` | Data referensi untuk UI |
+| GET/POST | `/api/v1/auth` | Masuk, daftar, keluar, sesi berjalan                |
+| GET/POST | `/api/v1/prospects` | Daftar dan simpan prospek (wajib masuk)               |
+| GET/PATCH/DELETE | `/api/v1/prospects/{id}` · `/notes` | Ubah status, judul, dan catatan prospek |
 
 Galat selalu `{ error: { code, message, details? } }` dengan kode `ERR-xxx` dan pesan Indonesia.
+
+## Peta layar
+
+| Rute            | Layar                             | Status                                    |
+| --------------- | --------------------------------- | ----------------------------------------- |
+| `/`             | SCR-01 Beranda                    | Selesai                                   |
+| `/jelajah`      | SCR-02 Jelajah Peta               | Selesai (peta, pencarian, lencana, keranjang) |
+| `/analisis/baru`| SCR-03 Penyiapan Analisis         | Selesai (skenario, tingkat, wilayah, peringatan awal) |
+| `/analisis/{id}`| SCR-04 Hasil Analisis             | Selesai (banner, peta+tabel dua arah, faktor, penjelasan, ekspor) |
+| `/analisis/{id}/sumber` | SCR-05 Sumber dan Kualitas Data | Selesai |
+| `/prospek`      | SCR-06 Daftar Prospek             | Selesai                                    |
+| `/prospek/{id}` | SCR-07 Detail Prospek             | Selesai (snapshot, status, catatan, hapus) |
+| `/data`         | SCR-08 Katalog Sumber Data        | Selesai                                    |
+| `/metode`       | SCR-09 Metode dan Penafian        | Selesai                                    |
+| `/masuk`, `/daftar`, `/akun` | SCR-10/11 Autentikasi    | Selesai (prototipe, penyimpanan di memori) |
+
+## Batasan prototipe ini (jujur)
+
+- **Autentikasi** memakai email dan kata sandi dengan sesi cookie HttpOnly, dan data pengguna
+  disimpan di memori proses. Akun hilang saat server dimulai ulang. Auth.js + Postgres menyusul (BL-120).
+- **Prospek** disimpan di memori proses, bukan di Postgres (BL-028, BL-122).
+- **Metode skor berstatus DRAFT**, jadi skor dan peringkat belum pernah tampil pada data demo.
+  Komponen `ScoreCard` sudah ada dan teruji, dan dirender hanya saat status analisis `SCORED`.
+- **Penjelasan AI** memakai `TemplateProvider` secara bawaan. Provider LLM dapat diaktifkan lewat
+  `AI_PROVIDER`, dan keluarannya divalidasi sebelum dipakai (FR-E03/FR-E06).
+- **Peta** memakai geometri demo berupa kisi kotak di sekitar (0,0), bukan batas wilayah nyata.
+  Basemap vektor dan geometri sebenarnya menyusul setelah lisensi sumber diperiksa (BL-013, BL-068).
+- **Lapisan titik usaha** nonaktif karena dataset-nya belum lolos audit (FR-A06, AC-A04).
 
 ## Perilaku kunci yang sudah diuji
 

@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ComparisonTable } from '../../../components/ComparisonTable';
+import { DEMO_GEOJSON } from '@geobiz/data-access';
+import { AiExplanation } from '../../../components/AiExplanation';
 import { EligibilityBanner } from '../../../components/EligibilityBanner';
+import { ExportMenu } from '../../../components/ExportMenu';
+import { FactorList } from '../../../components/FactorList';
+import { ResultsExplorer } from '../../../components/ResultsExplorer';
+import { SaveProspect } from '../../../components/SaveProspect';
+import { currentUser } from '../../../lib/auth';
 import { formatDate } from '../../../lib/format';
 import { AUDIT_LABEL, REASON_TEXT } from '../../../lib/reason-text';
 import { getAnalysis } from '../../../lib/store';
@@ -22,31 +28,25 @@ export default async function AnalysisPage({
   const entry = getAnalysis(id);
   if (!entry) notFound();
 
+  const user = await currentUser();
   const { result } = entry;
   const exploratory = mode === 'semua';
   const allIds = result.indicators.map((i) => i.id);
   const shownIds = exploratory ? allIds : result.standardIndicatorIds;
   const excluded = result.comparability.filter((c) => !c.comparable);
+  const title = `Perbandingan ${result.regions.length} wilayah`;
 
   return (
     <>
-      <h1>Perbandingan {result.regions.length} wilayah</h1>
+      <h1>{title}</h1>
       <p className="muted">
         Skenario kafe dan restoran, dibuat {formatDate(entry.createdAt)}. Wilayah:{' '}
         {result.regions.map((r) => r.name).join(', ')}.
       </p>
 
-      <EligibilityBanner result={result} />
+      <EligibilityBanner result={result} analysisId={id} />
 
-      <div
-        style={{
-          display: 'flex',
-          gap: '1rem',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          margin: '1.5rem 0 0.75rem',
-        }}
-      >
+      <div className="toolbar">
         <div className="seg" role="group" aria-label="Mode tampilan">
           <Link href={`/analisis/${id}`} aria-current={!exploratory}>
             Hanya yang sebanding
@@ -55,12 +55,10 @@ export default async function AnalysisPage({
             Semua data
           </Link>
         </div>
-        <a className="btn secondary" href={`/api/v1/analyses/${id}/export.csv`}>
-          Unduh CSV
-        </a>
+        <ExportMenu analysisId={id} />
       </div>
 
-      <ComparisonTable result={result} indicatorIds={shownIds} />
+      <ResultsExplorer result={result} geojson={DEMO_GEOJSON} indicatorIds={shownIds} />
 
       {!exploratory && excluded.length > 0 ? (
         <>
@@ -81,27 +79,16 @@ export default async function AnalysisPage({
       ) : null}
 
       <h2>Faktor pendukung dan pembatas</h2>
-      <p className="muted">
-        {result.status === 'SCORED'
-          ? 'Faktor mengikuti aturan metode penilaian.'
-          : 'Belum tersedia karena skor belum dihitung. Faktor hanya disusun dari aturan metode yang sudah aktif, bukan dari tebakan.'}
-      </p>
-      {result.missingInfo.length > 0 ? (
-        <>
-          <h3>Informasi yang belum tersedia</h3>
-          <ul>
-            {result.missingInfo.map((m) => (
-              <li key={`${m.regionCode}-${m.indicatorId}`}>
-                {result.regions.find((r) => r.code === m.regionCode)?.name}:{' '}
-                {result.indicators.find((i) => i.id === m.indicatorId)?.nameId}
-                {m.note ? ` (${m.note})` : ''}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      <FactorList result={result} />
+
+      <h2>Penjelasan hasil</h2>
+      <AiExplanation analysisId={id} />
 
       <h2 id="sumber">Sumber data</h2>
+      <p className="muted">
+        Rincian tiap dataset beserta periode, status audit, dan lisensinya ada di{' '}
+        <Link href={`/analisis/${id}/sumber`}>halaman sumber dan kualitas data</Link>.
+      </p>
       <div className="table-wrap sources">
         <table>
           <caption className="sr-only">Daftar sumber data yang dipakai</caption>
@@ -147,6 +134,13 @@ export default async function AnalysisPage({
           </tbody>
         </table>
       </div>
+
+      <h2>Simpan hasil</h2>
+      <SaveProspect
+        analysisId={id}
+        signedIn={Boolean(user)}
+        defaultTitle={result.regions.map((r) => r.name).join(' vs ')}
+      />
 
       <h2>Catatan penting</h2>
       <p>

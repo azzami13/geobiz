@@ -1,12 +1,23 @@
-import type { AnalysisResult } from '@geobiz/domain';
+import type { AnalysisResult, IndicatorValue } from '@geobiz/domain';
 import { ValueCell } from './ValueCell';
 
+/**
+ * Tabel perbandingan (CMP-07, FR-B04). Setiap sel adalah ValueCell dengan nilai, satuan,
+ * periode, dan ikon status berlabel teks. Baris wilayah dapat disorot, dan sorotan itu
+ * disinkronkan dua arah dengan peta (FR-B07).
+ */
 export function ComparisonTable({
   result,
   indicatorIds,
+  highlighted,
+  onHighlight,
+  onInspect,
 }: {
   result: AnalysisResult;
   indicatorIds: readonly string[];
+  highlighted?: string | null;
+  onHighlight?: (regionCode: string | null) => void;
+  onInspect?: (cell: IndicatorValue, indicatorName: string) => void;
 }) {
   const shown = result.indicators.filter((i) => indicatorIds.includes(i.id));
   if (shown.length === 0) {
@@ -53,7 +64,18 @@ export function ComparisonTable({
                 const cell = result.cells.find(
                   (c) => c.regionCode === r.code && c.indicatorId === ind.id,
                 );
-                return <td key={r.code}>{cell ? <ValueCell cell={cell} /> : null}</td>;
+                return (
+                  <td
+                    key={r.code}
+                    className={highlighted === r.code ? 'row-highlight' : undefined}
+                    onMouseEnter={() => onHighlight?.(r.code)}
+                    onMouseLeave={() => onHighlight?.(null)}
+                  >
+                    {cell ? (
+                      <ValueCell cell={cell} onInspect={onInspect ? (c) => onInspect(c, ind.nameId) : undefined} />
+                    ) : null}
+                  </td>
+                );
               })}
             </tr>
           ))}

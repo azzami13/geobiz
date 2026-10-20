@@ -1,11 +1,13 @@
 import type { AnalysisResult } from '@geobiz/domain';
+import Link from 'next/link';
 import { REASON_TEXT } from '../lib/reason-text';
 
 /**
- * Menyatakan apakah skor tersedia. Skor dan peringkat tidak dirender di mana pun
- * kecuali status SCORED (FR-D03); sisanya hanya menjelaskan alasan.
+ * Menyatakan apakah skor tersedia (CMP-06, FR-D04). Skor dan peringkat tidak dirender
+ * di mana pun kecuali status SCORED; sisanya hanya menjelaskan alasan dan langkah
+ * perbaikan (AC-D02, AC-D03).
  */
-export function EligibilityBanner({ result }: { result: AnalysisResult }) {
+export function EligibilityBanner({ result, analysisId }: { result: AnalysisResult; analysisId?: string }) {
   const { status, eligibility } = result;
   const className =
     status === 'SCORED' ? 'scored' : status === 'COMPARED_ONLY' ? 'compared' : 'cannot';
@@ -32,6 +34,25 @@ export function EligibilityBanner({ result }: { result: AnalysisResult }) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {status !== 'SCORED' ? (
+        <div className="banner-actions">
+          <Link className="btn secondary" href="/analisis/baru">
+            Ganti wilayah
+          </Link>
+          <Link className="btn secondary" href="/analisis/baru">
+            Ganti tingkat geografis
+          </Link>
+          {analysisId ? (
+            <Link className="btn secondary" href={`/analisis/${analysisId}/sumber`}>
+              Lihat sumber data
+            </Link>
+          ) : (
+            <Link className="btn secondary" href="/data">
+              Lihat sumber data
+            </Link>
+          )}
+        </div>
       ) : null}
     </section>
   );

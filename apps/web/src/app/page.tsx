@@ -24,9 +24,12 @@ export default function HomePage() {
           apakah perbandingannya adil. Kalau datanya belum memadai, kami menjelaskan alasannya,
           bukan memberi skor yang meragukan.
         </p>
-        <p>
+        <p className="hero-actions">
           <Link className="btn" href="/analisis/baru">
             Mulai analisis
+          </Link>
+          <Link className="btn secondary" href="/jelajah">
+            Jelajahi peta
           </Link>
         </p>
       </section>
@@ -67,6 +70,10 @@ export default function HomePage() {
 
       <section aria-labelledby="coba">
         <h2 id="coba">Coba dengan data contoh</h2>
+        <p className="muted">
+          Setiap contoh menunjukkan perilaku yang berbeda saat datanya tidak sebanding. Jalankan
+          analisisnya untuk melihat alasannya.
+        </p>
         <ul className="preset-list">
           {DEMO_PRESETS.map((p) => (
             <li key={p.id}>
@@ -90,6 +97,16 @@ export default function HomePage() {
           versi ini adalah data contoh. Hasil analisis baru dianggap dapat dipakai setelah data
           nyata lolos audit.
         </p>
+        <ul>
+          <li>
+            <Link href="/data">Katalog sumber data</Link> memuat status audit tiap dataset beserta
+            keterbatasannya.
+          </li>
+          <li>
+            <Link href="/metode">Halaman metode</Link> menjelaskan empat tahap analisis dan apa yang
+            tidak dijawab oleh skor.
+          </li>
+        </ul>
       </section>
     </>
   );

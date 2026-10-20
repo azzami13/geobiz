@@ -12,6 +12,7 @@
     "@geobiz/contracts": "*",
     "@geobiz/data-access": "*",
     "@geobiz/domain": "*",
+    "@react-pdf/renderer": "^4.9.0",
     "maplibre-gl": "^4.7.1",
     "next": "^15.1.0",
     "react": "^19.0.0",

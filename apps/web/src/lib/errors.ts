@@ -5,7 +5,17 @@ const STATUS: Record<ErrorCode, number> = {
   'ERR-101': 422,
   'ERR-102': 422,
   'ERR-103': 422,
+  'ERR-201': 422,
+  'ERR-202': 422,
+  'ERR-203': 422,
+  'ERR-204': 422,
+  'ERR-301': 503,
+  'ERR-302': 422,
+  'ERR-401': 403,
   'ERR-404': 404,
+  'ERR-501': 500,
+  'ERR-601': 404,
+  'ERR-701': 422,
 };
 
 export class AppError extends Error {

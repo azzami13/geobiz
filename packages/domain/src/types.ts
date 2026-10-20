@@ -97,6 +97,11 @@ export interface ScoringMethod {
   status: 'DRAFT' | 'ACTIVE' | 'RETIRED';
   /** Metode ACTIVE tanpa evaluator dianggap tidak aktif. Rumus final menunggu G-2. */
   evaluator?: Evaluator | null;
+  /**
+   * Parameter metode sebagai data, bukan kode (SDD 5.4). Bentuknya mengikuti
+   * `ScoringMethodSpec`; hanya kunci yang dikenal yang dipakai.
+   */
+  params?: Record<string, unknown>;
 }
 
 export interface AnalysisInput {
@@ -135,6 +140,25 @@ export interface MissingInfo {
   note?: string;
 }
 
+/** Satu butir faktor, diturunkan dari aturan metode (FR-D06). */
+export interface FactorEntry {
+  regionCode: string;
+  indicatorId: string;
+  value?: number | null;
+  unit?: string;
+  referencePeriod?: string;
+  /** Nilai ternormalisasi 0..100, hanya untuk faktor pendukung/pembatas. */
+  normalized?: number;
+  status?: ValueStatus;
+  note?: string;
+}
+
+export interface AnalysisFactors {
+  supporting: FactorEntry[];
+  limiting: FactorEntry[];
+  missing: FactorEntry[];
+}
+
 export interface AnalysisResult {
   schemaVersion: 1;
   scenario: string;
@@ -157,6 +181,8 @@ export interface AnalysisResult {
   datasets: DatasetInfo[];
   /** Null bila belum dinilai. Tidak pernah berisi skor saat tidak layak. */
   scores: RegionScore[] | null;
+  /** Faktor pendukung, pembatas, dan informasi belum tersedia. Null bila belum dinilai. */
+  factors: AnalysisFactors | null;
   method: { id: string; version: string } | null;
   isDemo: boolean;
   inputHash: string;

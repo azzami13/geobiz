@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LogoutButton } from '../components/LogoutButton';
+import { currentUser } from '../lib/auth';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -9,7 +11,9 @@ export const metadata: Metadata = {
     'Bandingkan wilayah untuk usaha kafe dan restoran, dengan sumber dan keterbatasan data yang jelas.',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const user = await currentUser();
+
   return (
     <html lang="id">
       <head>
@@ -29,8 +33,19 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             GeoBiz <span>Radar</span>
           </Link>
           <nav className="site-nav" aria-label="Navigasi utama">
+            <Link href="/jelajah">Jelajah</Link>
             <Link href="/analisis/baru">Analisis baru</Link>
-            <Link href="/">Cara membaca data</Link>
+            <Link href="/prospek">Prospek</Link>
+            <Link href="/data">Sumber data</Link>
+            <Link href="/metode">Metode</Link>
+            {user ? (
+              <>
+                <Link href="/akun">Akun</Link>
+                <LogoutButton />
+              </>
+            ) : (
+              <Link href="/masuk">Masuk</Link>
+            )}
           </nav>
         </header>
         <main>{children}</main>

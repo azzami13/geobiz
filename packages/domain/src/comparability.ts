@@ -65,7 +65,16 @@ export function checkComparability(
       }
       if (own.some((c) => c.status === 'STALE')) reasons.add('INDIKATOR_STALE'); // BR-08
 
-      const numerator = own.filter((c) => COUNTABLE_STATUSES.has(c.status)).length;
+      // Kelengkapan dihitung per wilayah unik (BR-06): sebuah wilayah terisi bila
+      // punya nilai countable dan tidak punya baris lain yang tidak countable.
+      const byRegion = new Map<string, { countable: boolean; blocked: boolean }>();
+      for (const c of own) {
+        const entry = byRegion.get(c.regionCode) ?? { countable: false, blocked: false };
+        if (COUNTABLE_STATUSES.has(c.status)) entry.countable = true;
+        else entry.blocked = true;
+        byRegion.set(c.regionCode, entry);
+      }
+      const numerator = [...byRegion.values()].filter((v) => v.countable && !v.blocked).length;
       return {
         indicatorId: def.id,
         comparable: reasons.size === 0,
