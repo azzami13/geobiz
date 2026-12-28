@@ -14,7 +14,8 @@ export const dynamic = 'force-dynamic';
  */
 export default async function ProspectListPage() {
   const user = await currentUser();
-  if (!user) redirect('/masuk?next=/prospek&alasan=Simpan+hasil+analisis+sebagai+prospe');
+  if (!user)
+    redirect('/masuk?next=/prospek&alasan=Simpan+hasil+analisis+sebagai+prospek+setelah+masuk.');
 
   const prospects = listProspects(user.id);
 
@@ -22,7 +23,7 @@ export default async function ProspectListPage() {
     <>
       <h1>Prospek</h1>
       <p className="muted">
-        Setiap prospek menyimpan hasil analisisnya sendiri, jadi reopening hasilnya persis sama
+        Setiap prospek menyimpan hasil analisisnya sendiri, jadi saat dibuka lagi isinya persis sama
         dengan saat disimpan.
       </p>
 

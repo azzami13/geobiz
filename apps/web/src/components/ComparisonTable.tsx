@@ -1,4 +1,5 @@
 import type { AnalysisResult, IndicatorValue } from '@geobiz/domain';
+import { formatUnit } from '../lib/format';
 import { ValueCell } from './ValueCell';
 
 /**
@@ -29,14 +30,18 @@ export function ComparisonTable({
     );
   }
   return (
-    <div className="table-wrap">
+    <div className="table-wrap comparison">
       <table>
         <caption className="sr-only">Perbandingan indikator antarwilayah</caption>
         <thead>
           <tr>
             <th scope="col">Indikator</th>
             {result.regions.map((r) => (
-              <th scope="col" key={r.code}>
+              <th
+                scope="col"
+                key={r.code}
+                className={highlighted === r.code ? 'col-highlight' : undefined}
+              >
                 {r.name}
               </th>
             ))}
@@ -47,18 +52,8 @@ export function ComparisonTable({
             <tr key={ind.id}>
               <th scope="row">
                 {ind.nameId}
-                <br />
-                <span className="muted small" style={{ fontWeight: 400 }}>
-                  Satuan: {ind.unit}
-                </span>
-                {ind.limitation ? (
-                  <>
-                    <br />
-                    <span className="muted small" style={{ fontWeight: 400 }}>
-                      {ind.limitation}
-                    </span>
-                  </>
-                ) : null}
+                <span className="row-note">Satuan: {formatUnit(ind.unit)}</span>
+                {ind.limitation ? <span className="row-note">{ind.limitation}</span> : null}
               </th>
               {result.regions.map((r) => {
                 const cell = result.cells.find(
@@ -67,12 +62,15 @@ export function ComparisonTable({
                 return (
                   <td
                     key={r.code}
-                    className={highlighted === r.code ? 'row-highlight' : undefined}
+                    className={highlighted === r.code ? 'col-highlight' : undefined}
                     onMouseEnter={() => onHighlight?.(r.code)}
                     onMouseLeave={() => onHighlight?.(null)}
                   >
                     {cell ? (
-                      <ValueCell cell={cell} onInspect={onInspect ? (c) => onInspect(c, ind.nameId) : undefined} />
+                      <ValueCell
+                        cell={cell}
+                        onInspect={onInspect ? (c) => onInspect(c, ind.nameId) : undefined}
+                      />
                     ) : null}
                   </td>
                 );

@@ -17,7 +17,7 @@ export default async function LoginPage({
   if (user) redirect(next && next.startsWith('/') ? next : '/prospek');
 
   return (
-    <>
+    <div className="auth-page">
       <h1>Masuk</h1>
       {alasan ? (
         <p className="muted" role="status">
@@ -33,6 +33,6 @@ export default async function LoginPage({
       <p className="muted small">
         Belum punya akun? <Link href="/daftar">Daftar</Link>.
       </p>
-    </>
+    </div>
   );
 }

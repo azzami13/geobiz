@@ -23,9 +23,17 @@ export default async function NewAnalysisPage({
   const datasets = await repo.listDatasets();
   const values = await repo.getValues(regions.map((r) => r.code));
   const audited = new Set(
-    datasets.filter((d) => d.auditStatus === 'ACCEPTED' || d.auditStatus === 'CONDITIONAL').map((d) => d.code),
+    datasets
+      .filter((d) => d.auditStatus === 'ACCEPTED' || d.auditStatus === 'CONDITIONAL')
+      .map((d) => d.code),
   );
-  const availability = computeAvailability(regions, definitions, values, audited);
+  const availability = computeAvailability(
+    regions,
+    definitions,
+    values,
+    audited,
+    new Date().getFullYear(),
+  );
 
   return (
     <>

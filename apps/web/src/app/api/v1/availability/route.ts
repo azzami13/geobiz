@@ -11,9 +11,17 @@ export async function GET() {
     repo.getValues((await repo.listRegions()).map((r) => r.code)),
   ]);
   const audited = new Set(
-    datasets.filter((d) => d.auditStatus === 'ACCEPTED' || d.auditStatus === 'CONDITIONAL').map((d) => d.code),
+    datasets
+      .filter((d) => d.auditStatus === 'ACCEPTED' || d.auditStatus === 'CONDITIONAL')
+      .map((d) => d.code),
   );
   return NextResponse.json({
-    availability: computeAvailability(regions, definitions, values, audited),
+    availability: computeAvailability(
+      regions,
+      definitions,
+      values,
+      audited,
+      new Date().getFullYear(),
+    ),
   });
 }

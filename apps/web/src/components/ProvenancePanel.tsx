@@ -1,4 +1,5 @@
 import type { DatasetInfo, IndicatorValue } from '@geobiz/domain';
+import { formatDay, formatNumber, formatUnit } from '../lib/format';
 import { AUDIT_LABEL } from '../lib/reason-text';
 import { StatusBadge } from './StatusBadge';
 
@@ -25,7 +26,9 @@ export function ProvenancePanel({
       <dl className="prov-list">
         <dt>Nilai</dt>
         <dd>
-          {cell.value === null ? 'Tidak tersedia' : `${cell.value} ${cell.unit}`}{' '}
+          {cell.value === null
+            ? 'Tidak tersedia'
+            : `${formatNumber(cell.value)} ${formatUnit(cell.unit)}`}{' '}
           <StatusBadge status={cell.status} />
         </dd>
         <dt>Periode referensi</dt>
@@ -41,9 +44,9 @@ export function ProvenancePanel({
             <dt>Versi</dt>
             <dd>{d.referencePeriod}</dd>
             <dt>Tanggal publikasi</dt>
-            <dd>{d.publishedAt ?? 'Tidak dicatat'}</dd>
+            <dd>{d.publishedAt ? formatDay(d.publishedAt) : 'Tidak dicatat'}</dd>
             <dt>Tanggal diakses</dt>
-            <dd>{d.accessedAt}</dd>
+            <dd>{formatDay(d.accessedAt)}</dd>
             <dt>Status audit</dt>
             <dd>
               <span className={`pill ${d.auditStatus === 'ACCEPTED' ? '' : 'warn'}`}>

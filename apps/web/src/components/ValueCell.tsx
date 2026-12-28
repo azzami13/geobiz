@@ -1,5 +1,5 @@
 import type { DatasetInfo, IndicatorValue } from '@geobiz/domain';
-import { formatNumber } from '../lib/format';
+import { formatNumber, formatUnit } from '../lib/format';
 import { STATUS_LABEL } from '../lib/reason-text';
 import { StatusIcon } from './StatusIcon';
 
@@ -38,9 +38,10 @@ export function ValueCell({
     >
       {hasNumber && cell.value !== null ? (
         <>
-          <span className="num">{formatNumber(cell.value)}</span>
-          <br />
-          <span className="unit">{cell.unit}</span>{' '}
+          <span className="figure">
+            <span className="num">{formatNumber(cell.value)}</span>{' '}
+            <span className="unit">{formatUnit(cell.unit)}</span>
+          </span>
           <span className="period">Periode {cell.referencePeriod}</span>
         </>
       ) : cell.status === 'INVALID' && cell.referencePeriod ? (

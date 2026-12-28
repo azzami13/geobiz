@@ -26,9 +26,9 @@ export default function MethodPage() {
           wajib yang hilang. Yang gagal dikeluarkan dari mode standar, bukan dihapus diam-diam.
         </li>
         <li>
-          <strong>Perhitungan indikator.</strong> Nilai turunan dihitung dengan rumus tetap, misalnya
-          kepadatan penduduk dan usaha per 10.000 penduduk. Pembagi nol tidak pernah menghasilkan
-          angka tak terbatas.
+          <strong>Perhitungan indikator.</strong> Nilai turunan dihitung dengan rumus tetap,
+          misalnya kepadatan penduduk dan usaha per 10.000 penduduk. Pembagi nol tidak pernah
+          menghasilkan angka tak terbatas.
         </li>
         <li>
           <strong>Penilaian.</strong> Skor hanya dihitung bila seluruh syarat terpenuhi: metode
@@ -93,8 +93,13 @@ export default function MethodPage() {
       <h2>Apa yang tidak dijawab oleh skor</h2>
       <ul>
         <li>Skor tidak memperkirakan omzet, keuntungan, harga sewa, atau jumlah pengunjung.</li>
-        <li>Skor tidak memperhitungkan-datanya belum tersedia. Data yang hilang tetap hilang.</li>
-        <li>Jumlah usaha yang banyak bisa berarti persaingan ketat sekaligus permintaan terkonsentrasi.</li>
+        <li>
+          Skor tidak menebak data yang belum tersedia. Data yang hilang tetap ditandai hilang.
+        </li>
+        <li>
+          Jumlah usaha yang banyak bisa berarti persaingan ketat sekaligus permintaan
+          terkonsentrasi.
+        </li>
         <li>Skor tidak menggantikan survei lapangan.</li>
       </ul>
 

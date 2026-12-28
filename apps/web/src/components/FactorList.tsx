@@ -14,8 +14,7 @@ export function FactorList({ result }: { result: AnalysisResult }) {
     return (
       <p className="muted">
         Faktor belum disusun. Faktor hanya bisa dibuat dari aturan metode penilaian yang sudah
-        aktif, dan metode itu belum disetujui. Angka di tabel tetap bisa dibaca sebagai bahan
-        awal.
+        aktif, dan metode itu belum disetujui. Angka di tabel tetap bisa dibaca sebagai bahan awal.
       </p>
     );
   }
@@ -25,7 +24,7 @@ export function FactorList({ result }: { result: AnalysisResult }) {
       <section>
         <h3>Faktor pendukung</h3>
         {factors.supporting.length === 0 ? (
-          <p className="muted small">Tidak ada indikator yang standout compared pada wilayah ini.</p>
+          <p className="muted small">Tidak ada indikator yang menonjol pada wilayah ini.</p>
         ) : (
           <ul>
             {factors.supporting.map((f, i) => (
