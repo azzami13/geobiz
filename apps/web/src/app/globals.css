@@ -991,6 +991,187 @@ th small {
 .swatch.dipilih {
   background: var(--teh);
 }
+/* Peta OSM dan radius */
+.explore-head {
+  margin-bottom: 0.5rem;
+}
+.explore-head .seg {
+  margin: 0.2rem 0 1rem;
+}
+.map-hint {
+  margin: 0.6rem 0 0;
+}
+.map-notice {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  max-width: 19rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--kunyit);
+  border-radius: var(--r-tombol);
+  background: var(--kunyit-pucat);
+  font-size: 0.9rem;
+}
+.radius-pin,
+.radius-handle {
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px var(--tinta);
+}
+.radius-pin {
+  width: 1.4rem;
+  height: 1.4rem;
+  background: var(--nila);
+  cursor: grab;
+}
+.radius-handle {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--teh);
+  cursor: ew-resize;
+}
+.radius-label {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--nila);
+  border-radius: var(--r-sel);
+  background: var(--daun);
+  color: var(--nila);
+  font-family: var(--font-isi);
+  font-size: 0.85rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.radius-label.main {
+  border-color: var(--teh-tua);
+  background: var(--teh-tua);
+  color: #fff;
+}
+.radius-panel {
+  padding-bottom: 0.25rem;
+}
+.radius-panel h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.15rem;
+}
+.radius-panel h2:first-child {
+  margin-top: 0;
+}
+.radius-panel input[type='range'] {
+  width: 100%;
+  margin: 0.9rem 0 0.2rem;
+  accent-color: var(--teh);
+}
+.radius-panel .field p {
+  margin: 0.2rem 0 0;
+}
+.input-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.input-row input {
+  flex: 1;
+  min-width: 0;
+}
+.input-row select {
+  width: auto;
+}
+input[aria-invalid='true'] {
+  border-color: var(--merah);
+}
+.chip-row,
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.check-row {
+  gap: 0.4rem 1.25rem;
+}
+.check-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.check-row input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--teh);
+}
+.radius-preview {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  align-items: center;
+  border: 1px solid var(--garis);
+  border-radius: var(--r-panel);
+  background: var(--daun);
+  padding: 1.25rem 1.5rem;
+}
+.radius-preview h2 {
+  margin: 0 0 0.5rem;
+}
+.radius-preview svg {
+  display: block;
+  width: 100%;
+  max-width: 15rem;
+  margin: 0 auto;
+}
+.radius-preview circle {
+  fill: none;
+  stroke: var(--nila);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.radius-preview circle.main {
+  fill: rgb(58 107 71 / 0.18);
+  stroke: var(--teh-tua);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+.radius-preview circle.dot {
+  fill: var(--nila);
+  stroke: none;
+}
+.radius-preview line {
+  stroke: var(--teh-tua);
+  stroke-width: 1.5;
+}
+.radius-preview th,
+.radius-preview td {
+  padding: 0.45rem 0.75rem 0.45rem 0;
+  background: none;
+}
+.radius-preview tbody th {
+  min-width: 0;
+}
+.radius-preview tbody th span {
+  margin-left: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--abu);
+}
+.radius-preview tr.main th,
+.radius-preview tr.main td {
+  color: var(--teh-tua);
+  font-weight: 700;
+}
+.radius-preview p {
+  margin: 0.9rem 0 0;
+}
+@media (max-width: 700px) {
+  .radius-preview {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+  }
+  .radius-preview tbody th span {
+    display: block;
+    margin: 0;
+  }
+}
+
 .layer-toggle {
   display: flex;
   gap: 0.5rem;

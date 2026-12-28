@@ -25,7 +25,8 @@ Pengguna: calon pengusaha/UMKM dengan literasi data menengah-rendah. Tugas utama
 - Yang menonjol hanya keadaan yang perlu diperhatikan: sel `VALID` di tabel polos, selain itu berwarna atau berarsir.
 - Peta: lengkap hijau, sebagian arsir hijau, tanpa data arsir abu, dipilih hijau tua, disorot garis kunyit. Nama wilayah ditulis di peta. Legenda lewat `MapLegend`.
 - Tata letak: `.workspace` (peta + panel pilihan) untuk memilih, `.split` (judul kiri, isi kanan) untuk bagian halaman. Kotak pemberitahuan memakai latar penuh, bukan garis tebal di sisi kiri.
-- Peta tanpa tile pihak ketiga; selalu ada daftar centang sebagai alternatif.
+- Peta dasar OSM (`lib/basemap.ts`) hanya untuk tampilan radius dan wajib beratribusi. Peta data contoh tetap tanpa tile karena koordinatnya fiktif; selalu ada daftar centang sebagai alternatif.
+- Radius: utama hijau berisi, pembanding garis putus-putus nila. Setiap pengaturan di peta punya padanan di formulir.
 
 ## Dihindari
 
