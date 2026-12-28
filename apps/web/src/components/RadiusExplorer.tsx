@@ -29,7 +29,7 @@ const toText = (meters: number, unit: Unit) =>
 
 /** Memilih titik di peta OSM lalu mengatur radius jangkauannya. Hanya antarmuka, tanpa data usaha. */
 export function RadiusExplorer() {
-  const [center, setCenter] = useState<LngLat>(START_PLACES[0]?.center ?? [107.6191, -6.9175]);
+  const [center, setCenter] = useState<LngLat>(START_PLACES[0]?.center ?? [107.607, -6.9217]);
   const [place, setPlace] = useState(START_PLACES[0]?.name ?? '');
   const [coordText, setCoordText] = useState(() => formatCoordinate(center));
   const [coordError, setCoordError] = useState<string | null>(null);
@@ -71,7 +71,7 @@ export function RadiusExplorer() {
     e.preventDefault();
     const parsed = parseCoordinate(coordText);
     if (parsed) moveTo(parsed);
-    else setCoordError('Tulis lintang lalu bujur, misalnya -6.91750, 107.61910.');
+    else setCoordError('Tulis lintang lalu bujur, misalnya -6.92170, 107.60700.');
   };
 
   const useMyLocation = () => {
@@ -94,7 +94,7 @@ export function RadiusExplorer() {
   };
 
   return (
-    <div className="workspace">
+    <div className="workspace radius-workspace">
       <div className="workspace-map">
         <div className="map-box">
           <RadiusMap
