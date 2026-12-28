@@ -1,9 +1,10 @@
 import type { IndicatorDefinition, IndicatorValue, Region } from '@geobiz/domain';
-import { COUNTABLE_STATUSES } from '@geobiz/domain';
+import { COUNTABLE_STATUSES, computeIndicators } from '@geobiz/domain';
 
 /**
  * Ketersediaan data per wilayah (SRS FR-A04): berapa indikator yang punya nilai layak
- * dibanding yang diharapkan, dan apakah sumbernya sudah lolos audit.
+ * dibanding yang diharapkan, dan apakah sumbernya sudah lolos audit. Indikator turunan
+ * dihitung lewat domain, jadi jumlahnya sama dengan yang tampil di hasil analisis.
  */
 export interface RegionAvailability {
   code: string;
@@ -22,11 +23,15 @@ export function computeAvailability(
   definitions: readonly IndicatorDefinition[],
   values: readonly IndicatorValue[],
   auditedDatasetCodes: ReadonlySet<string>,
+  asOfYear: number,
 ): RegionAvailability[] {
+  const cells = computeIndicators(regions, definitions, values, asOfYear);
   return regions
     .map((region) => {
       const own = values.filter((v) => v.regionCode === region.code);
-      const countable = own.filter((v) => COUNTABLE_STATUSES.has(v.status));
+      const countable = cells.filter(
+        (c) => c.regionCode === region.code && COUNTABLE_STATUSES.has(c.status),
+      );
       const expected = definitions.filter((d) => d.geoLevels.includes(region.geoLevel)).length;
       const available = countable.length;
       const years = countable
@@ -37,7 +42,11 @@ export function computeAvailability(
         v.datasetCode.split('+').some((code) => code !== '' && auditedDatasetCodes.has(code)),
       );
       const level: RegionAvailability['level'] =
-        expected === 0 || available === 0 ? 'tidak_ada' : available >= expected ? 'lengkap' : 'sebagian';
+        expected === 0 || available === 0
+          ? 'tidak_ada'
+          : available >= expected
+            ? 'lengkap'
+            : 'sebagian';
       return {
         code: region.code,
         name: region.name,

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AUDIT_LABEL } from '../../../../lib/reason-text';
+import { formatDay, formatUnit } from '../../../../lib/format';
+import { AUDIT_LABEL, REASON_TEXT } from '../../../../lib/reason-text';
 import { getAnalysis } from '../../../../lib/store';
 
 export const metadata: Metadata = { title: 'Sumber dan kualitas data' };
@@ -11,11 +12,7 @@ export const dynamic = 'force-dynamic';
  * Sumber dan kualitas data (SCR-05, FR-C06): tabel dataset yang dipakai beserta versi,
  * periode, tanggal, status audit, batasan, lisensi, dan ringkasan kelengkapan per indikator.
  */
-export default async function AnalysisSourcesPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function AnalysisSourcesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const entry = getAnalysis(id);
   if (!entry) notFound();
@@ -26,8 +23,8 @@ export default async function AnalysisSourcesPage({
       <h1>Sumber dan kualitas data</h1>
       <p className="muted">
         Untuk analisis{' '}
-        <Link href={`/analisis/${id}`}>perbandingan {result.regions.length} wilayah</Link>. Semua angka
-        pada halaman ini berasal dari satu hasil analisis yang sama.
+        <Link href={`/analisis/${id}`}>perbandingan {result.regions.length} wilayah</Link>. Semua
+        angka pada halaman ini berasal dari satu hasil analisis yang sama.
       </p>
 
       <h2>Dataset yang dipakai</h2>
@@ -55,8 +52,8 @@ export default async function AnalysisSourcesPage({
                 </th>
                 <td>{d.publisher}</td>
                 <td>{d.referencePeriod}</td>
-                <td>{d.publishedAt ?? 'Tidak dicatat'}</td>
-                <td>{d.accessedAt}</td>
+                <td>{d.publishedAt ? formatDay(d.publishedAt) : 'Tidak dicatat'}</td>
+                <td>{formatDay(d.accessedAt)}</td>
                 <td>
                   <span className={`pill ${d.auditStatus === 'ACCEPTED' ? '' : 'warn'}`}>
                     {AUDIT_LABEL[d.auditStatus] ?? d.auditStatus}
@@ -81,8 +78,8 @@ export default async function AnalysisSourcesPage({
 
       <h2>Kelengkapan per indikator</h2>
       <p className="muted">
-        Kelengkapan dihitung dari pembilang dan penyebut yang eksplisit: jumlah wilayah dengan
-        data layak dibagi jumlah wilayah yang dibandingkan.
+        Kelengkapan dihitung dari pembilang dan penyebut yang eksplisit: jumlah wilayah dengan data
+        layak dibagi jumlah wilayah yang dibandingkan.
       </p>
       <div className="table-wrap">
         <table>
@@ -92,7 +89,7 @@ export default async function AnalysisSourcesPage({
               <th scope="col">Indikator</th>
               <th scope="col">Satuan</th>
               <th scope="col">Terisi</th>
-              <th scope="col">Diekspektasi</th>
+              <th scope="col">Seharusnya</th>
               <th scope="col">Kelengkapan</th>
               <th scope="col">Lolos keterbandingan</th>
             </tr>
@@ -106,7 +103,7 @@ export default async function AnalysisSourcesPage({
               return (
                 <tr key={ind.id}>
                   <th scope="row">{ind.nameId}</th>
-                  <td>{ind.unit}</td>
+                  <td>{formatUnit(ind.unit)}</td>
                   <td>{numerator}</td>
                   <td>{denominator}</td>
                   <td>{ratio}%</td>
@@ -128,7 +125,7 @@ export default async function AnalysisSourcesPage({
             .map((c) => (
               <li key={c.indicatorId}>
                 <strong>{result.indicators.find((i) => i.id === c.indicatorId)?.nameId}</strong>:{' '}
-                {c.reasons.join(', ')}
+                {c.reasons.map((r) => REASON_TEXT[r].text).join(' ')}
               </li>
             ))}
         </ul>

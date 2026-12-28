@@ -2,19 +2,26 @@
 
 import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
+import { MAX_REGIONS, MIN_REGIONS } from '@geobiz/contracts';
 import type { RegionFeatureCollection } from '@geobiz/data-access';
 import type { Region } from '@geobiz/domain';
 import type { RegionAvailability } from '../lib/availability';
 import { GEO_LEVEL_LABEL } from '../lib/reason-text';
+import { MapLegend } from './MapLegend';
+import type { RegionStyle } from './RegionMap';
+import { RegionPicker } from './RegionPicker';
+import { SelectionBar } from './SelectionBar';
 
 const RegionMap = dynamic(() => import('./RegionMap'), {
   ssr: false,
-  loading: () => (
-    <p className="muted" style={{ padding: '1rem' }}>
-      Memuat peta...
-    </p>
-  ),
+  loading: () => <p className="map-loading">Memuat peta...</p>,
 });
+
+const STYLE_OF: Record<RegionAvailability['level'], RegionStyle> = {
+  lengkap: 'bernilai',
+  sebagian: 'sebagian',
+  tidak_ada: 'tanpa_data',
+};
 
 /**
  * Eksplorasi wilayah (FLOW-02). Pencarian, sorotan dua arah dengan peta, lencana
@@ -37,42 +44,40 @@ export function RegionExplorer({
   const [level, setLevel] = useState<string>(
     levels.includes('REGENCY_CITY') ? 'REGENCY_CITY' : (levels[0] ?? ''),
   );
-  const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  // Ringkasan bertahan pada wilayah terakhir yang ditunjuk supaya tombolnya bisa dijangkau.
+  const [inspected, setInspected] = useState<string | null>(null);
   const [basket, setBasket] = useState<string[]>([]);
   const [showPoints, setShowPoints] = useState(false);
 
-  const infoByCode = useMemo(
-    () => new Map(availability.map((a) => [a.code, a])),
+  const valueStyles = useMemo(
+    () => Object.fromEntries(availability.map((a) => [a.code, STYLE_OF[a.level]])),
     [availability],
   );
 
-  const valueStyles = useMemo(() => {
-    const out: Record<string, 'bernilai' | 'nol' | 'tanpa_data'> = {};
-    for (const item of availability) {
-      if (item.available === 0) out[item.code] = 'tanpa_data';
-      else if (item.available < item.expected) out[item.code] = 'nol';
-      else out[item.code] = 'bernilai';
-    }
-    return out;
-  }, [availability]);
+  const info = availability.find((a) => a.code === inspected);
+  const nameOf = new Map(regions.map((r) => [r.code, r.name]));
+  const ready = basket.length >= MIN_REGIONS && basket.length <= MAX_REGIONS;
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return regions
-      .filter((r) => r.geoLevel === level)
-      .filter((r) => (q ? r.name.toLowerCase().includes(q) : true));
-  }, [regions, level, query]);
-
-  const info = highlighted ? infoByCode.get(highlighted) : null;
+  const highlight = (code: string | null) => {
+    setHighlighted(code);
+    if (code) setInspected(code);
+  };
 
   const toggleBasket = (code: string) => {
+    setInspected(code);
     setBasket((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
   };
 
+  const changeLevel = (next: string) => {
+    setLevel(next);
+    setBasket([]);
+    setInspected(null);
+  };
+
   return (
-    <div className="setup">
-      <div>
+    <div className="workspace">
+      <div className="workspace-map">
         <div className="map-box">
           <RegionMap
             geojson={geojson}
@@ -80,51 +85,68 @@ export function RegionExplorer({
             selected={basket}
             valueStyles={valueStyles}
             highlighted={highlighted}
-            onHighlight={setHighlighted}
+            onHighlight={highlight}
             onToggle={toggleBasket}
             showBusinessPoints={showPoints}
           />
         </div>
-        <div className="map-legend">
+        <MapLegend items={['bernilai', 'sebagian', 'tanpa_data', 'dipilih']} />
+
+        <section className="region-card" aria-label="Ringkasan wilayah">
+          {info ? (
+            <>
+              <h2>{info.name}</h2>
+              <dl>
+                <div>
+                  <dt>Data tersedia</dt>
+                  <dd>
+                    {info.available} dari {info.expected} indikator
+                  </dd>
+                </div>
+                <div>
+                  <dt>Periode</dt>
+                  <dd>{info.period || 'Tidak ada'}</dd>
+                </div>
+                <div>
+                  <dt>Sumber</dt>
+                  <dd>{info.hasAuditedSource ? 'Ada yang lolos audit' : 'Belum lolos audit'}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                className="btn secondary small-btn"
+                onClick={() => toggleBasket(info.code)}
+              >
+                {basket.includes(info.code) ? 'Hapus dari perbandingan' : 'Tambah ke perbandingan'}
+              </button>
+            </>
+          ) : (
+            <p className="muted">
+              Tunjuk wilayah di peta atau di daftar untuk melihat ringkasan datanya.
+            </p>
+          )}
+        </section>
+
+        <label className="layer-toggle muted small">
+          <input
+            type="checkbox"
+            checked={showPoints}
+            disabled={!businessPointsAllowed}
+            onChange={(e) => setShowPoints(e.target.checked)}
+          />
           <span>
-            <i style={{ background: '#9dbfa4' }} />
-            Ada data
+            <strong>Lapisan titik usaha:</strong>{' '}
+            {businessPointsAllowed
+              ? 'tampilkan titik usaha yang tercatat'
+              : `belum bisa ditampilkan. ${businessPointsReason}`}
           </span>
-          <span>
-            <i style={{ background: '#8fa8d8' }} />
-            Ada yang tidak tersedia
-          </span>
-          <span>
-            <i style={{ background: '#efe3c6' }} />
-            Tanpa data
-          </span>
-          <span>
-            <i style={{ background: '#3a6b47' }} />
-            Dipilih
-          </span>
-        </div>
-        <div className="layer-note">
-          <label className="muted small layer-toggle">
-            <input
-              type="checkbox"
-              checked={showPoints}
-              disabled={!businessPointsAllowed}
-              onChange={(e) => setShowPoints(e.target.checked)}
-            />
-            <span>
-              <strong>Lapisan titik usaha:</strong>{' '}
-              {businessPointsAllowed
-                ? 'tampilkan titik usaha yang tercatat'
-                : `belum bisa ditampilkan. ${businessPointsReason}`}
-            </span>
-          </label>
-        </div>
+        </label>
       </div>
 
-      <div>
+      <div className="workspace-panel">
         <div className="field">
           <label htmlFor="tingkat-jelajah">Tingkat wilayah</label>
-          <select id="tingkat-jelajah" value={level} onChange={(e) => setLevel(e.target.value)}>
+          <select id="tingkat-jelajah" value={level} onChange={(e) => changeLevel(e.target.value)}>
             {levels.map((l) => (
               <option key={l} value={l}>
                 {GEO_LEVEL_LABEL[l] ?? l}
@@ -133,82 +155,30 @@ export function RegionExplorer({
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="cari-jelajah">Cari wilayah</label>
-          <input
-            id="cari-jelajah"
-            type="search"
-            value={query}
-            placeholder="Ketik nama wilayah..."
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        <RegionPicker
+          legend="Wilayah pada tingkat ini"
+          regions={regions.filter((r) => r.geoLevel === level)}
+          availability={availability}
+          selected={basket}
+          highlighted={highlighted}
+          onToggle={toggleBasket}
+          onHighlight={highlight}
+        />
 
-        {info ? (
-          <section className="region-card" aria-label={`Ringkasan ${info.name}`}>
-            <h2>{info.name}</h2>
-            <p>
-              Data tersedia: {info.available} dari {info.expected} indikator
-            </p>
-            <p>Periode: {info.period || 'tidak ada'}</p>
-            <p>
-              Sumber:{' '}
-              {info.hasAuditedSource
-                ? 'sudah lolos pemeriksaan kualitas'
-                : 'belum lolos pemeriksaan kualitas'}
-            </p>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={() => toggleBasket(info.code)}
-            >
-              {basket.includes(info.code) ? 'Hapus dari perbandingan' : 'Tambah ke perbandingan'}
-            </button>
-          </section>
-        ) : (
-          <p className="muted small">Arahkan kursor ke wilayah di peta untuk melihat ringkasannya.</p>
-        )}
-
-        <h3>Wilayah pada tingkat ini</h3>
-        {filtered.length === 0 ? (
-          <p className="muted">Tidak ada wilayah yang cocok dengan pencarian itu.</p>
-        ) : (
-          <ul className="check-list">
-            {filtered.map((r) => {
-              const item = infoByCode.get(r.code);
-              return (
-                <li key={r.code}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={basket.includes(r.code)}
-                      onChange={() => toggleBasket(r.code)}
-                    />
-                    {r.name}{' '}
-                    {item ? (
-                      <span className={`pill ${item.level === 'lengkap' ? '' : 'warn'}`}>
-                        {item.available}/{item.expected}
-                      </span>
-                    ) : null}
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <p className="muted small" aria-live="polite">
-          {basket.length} wilayah di daftar perbandingan.
-        </p>
-        <p>
-          <a
-            className={`btn${basket.length < 2 ? ' disabled' : ''}`}
-            aria-disabled={basket.length < 2}
-            href={`/analisis/baru?pilih=${basket.join(',')}`}
-          >
-            Lanjut ke analisis
-          </a>
-        </p>
+        <SelectionBar
+          names={basket.map((c) => nameOf.get(c) ?? c)}
+          action={
+            ready ? (
+              <a className="btn" href={`/analisis/baru?pilih=${basket.join(',')}`}>
+                Lanjut ke analisis
+              </a>
+            ) : (
+              <button type="button" className="btn" disabled>
+                Lanjut ke analisis
+              </button>
+            )
+          }
+        />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { LogoutButton } from '../components/LogoutButton';
+import { SiteNav } from '../components/SiteNav';
 import { currentUser } from '../lib/auth';
 import './globals.css';
 
@@ -29,29 +29,19 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Data contoh (DEMO). Angka di sini fiktif dan bukan hasil analisis bisnis.
         </div>
         <header className="site-header">
-          <Link href="/" className="wordmark">
-            GeoBiz <span>Radar</span>
-          </Link>
-          <nav className="site-nav" aria-label="Navigasi utama">
-            <Link href="/jelajah">Jelajah</Link>
-            <Link href="/analisis/baru">Analisis baru</Link>
-            <Link href="/prospek">Prospek</Link>
-            <Link href="/data">Sumber data</Link>
-            <Link href="/metode">Metode</Link>
-            {user ? (
-              <>
-                <Link href="/akun">Akun</Link>
-                <LogoutButton />
-              </>
-            ) : (
-              <Link href="/masuk">Masuk</Link>
-            )}
-          </nav>
+          <div className="site-header-inner">
+            <Link href="/" className="wordmark">
+              GeoBiz <span>Radar</span>
+            </Link>
+            <SiteNav signedIn={Boolean(user)} />
+          </div>
         </header>
         <main>{children}</main>
         <footer className="site-footer">
-          GeoBiz Radar adalah alat bantu penyaringan awal. Hasilnya bukan jaminan keberhasilan usaha
-          dan bukan prediksi omzet atau keuntungan.
+          <p>
+            GeoBiz Radar adalah alat bantu penyaringan awal. Hasilnya bukan jaminan keberhasilan
+            usaha dan bukan prediksi omzet atau keuntungan.
+          </p>
         </footer>
       </body>
     </html>

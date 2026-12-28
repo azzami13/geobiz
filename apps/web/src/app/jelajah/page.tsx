@@ -16,16 +16,24 @@ export default async function ExplorePage() {
   const datasets = await repo.listDatasets();
   const values = await repo.getValues(regions.map((r) => r.code));
   const audited = new Set(
-    datasets.filter((d) => d.auditStatus === 'ACCEPTED' || d.auditStatus === 'CONDITIONAL').map((d) => d.code),
+    datasets
+      .filter((d) => d.auditStatus === 'ACCEPTED' || d.auditStatus === 'CONDITIONAL')
+      .map((d) => d.code),
   );
-  const availability = computeAvailability(regions, definitions, values, audited);
+  const availability = computeAvailability(
+    regions,
+    definitions,
+    values,
+    audited,
+    new Date().getFullYear(),
+  );
 
   return (
     <>
       <h1>Jelajahi wilayah</h1>
       <p>
-        Lihat wilayah mana yang punya data dan mana yang belum. Warna berbeda berarti kondisi data
-        berbeda: ada angka, ada yang tidak tersedia, atau tidak ada data sama sekali.
+        Lihat wilayah mana yang datanya lengkap dan mana yang belum. Wilayah berarsir berarti
+        datanya hanya sebagian atau tidak ada sama sekali.
       </p>
       <RegionExplorer
         regions={regions}

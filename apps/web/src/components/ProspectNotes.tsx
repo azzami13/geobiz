@@ -38,7 +38,9 @@ export function ProspectNotes({
         body: JSON.stringify({ body }),
       });
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        const data = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
         throw new Error(data?.error?.message ?? 'Catatan gagal disimpan.');
       }
       setBody('');
@@ -88,7 +90,9 @@ export function ProspectNotes({
   return (
     <div className="notes">
       {notes.length === 0 ? (
-        <p className="muted">Belum ada catatan. Catatan membantu mengingat alasan sebuah wilayah dipilih.</p>
+        <p className="muted">
+          Belum ada catatan. Catatan membantu mengingat alasan sebuah wilayah dipilih.
+        </p>
       ) : (
         <ul className="note-list">
           {notes.map((n) => (
@@ -102,10 +106,20 @@ export function ProspectNotes({
                     onChange={(e) => setEditBody(e.target.value)}
                     rows={3}
                   />
-                  <button type="button" className="btn secondary" disabled={busy} onClick={() => save(n.id)}>
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    disabled={busy}
+                    onClick={() => save(n.id)}
+                  >
                     Simpan
                   </button>{' '}
-                  <button type="button" className="btn secondary" disabled={busy} onClick={() => setEditing(null)}>
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    disabled={busy}
+                    onClick={() => setEditing(null)}
+                  >
                     Batal
                   </button>
                 </div>
@@ -123,7 +137,12 @@ export function ProspectNotes({
                   >
                     Ubah
                   </button>{' '}
-                  <button type="button" className="link-btn danger" disabled={busy} onClick={() => remove(n.id)}>
+                  <button
+                    type="button"
+                    className="link-btn danger"
+                    disabled={busy}
+                    onClick={() => remove(n.id)}
+                  >
                     Hapus
                   </button>
                 </>
@@ -140,7 +159,7 @@ export function ProspectNotes({
           value={body}
           rows={3}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Misalnya: perlu survei lapangan di jalur rejeki..."
+          placeholder="Misalnya: perlu survei lapangan di sekitar kampus"
         />
         {error ? (
           <p className="error-msg" role="alert">

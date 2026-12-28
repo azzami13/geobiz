@@ -17,11 +17,7 @@ export const dynamic = 'force-dynamic';
  * Detail prospek (SCR-07, FR-G02/G03/G04/G06). Snapshot hasil analisis yang sama persis,
  * ditambah catatan, status, dan tombol analisis ulang.
  */
-export default async function ProspectDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function ProspectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await currentUser();
   if (!user) redirect(`/masuk?next=/prospek/${id}`);
@@ -39,7 +35,7 @@ export default async function ProspectDetailPage({
       <>
         <h1>Hasil analisis tidak ditemukan</h1>
         <p>
-          Analisis yang diprospek ini sudah tidak tersimpan. Versi ini menyimpan hasil di memori
+          Analisis pada prospek ini sudah tidak tersimpan. Versi ini menyimpan hasil di memori
           proses, jadi hasilnya hilang saat server dimulai ulang. Buat analisis baru untuk
           melanjutkan.
         </p>
@@ -74,8 +70,8 @@ export default async function ProspectDetailPage({
 
       <h2>Snapshot hasil</h2>
       <p className="muted">
-        Tampilan ini dikunci pada hasil saat disimpan. Analisis ulang membuat analisis baru
-        sehingga perbandingan sebelumnya tetap utuh.
+        Tampilan ini dikunci pada hasil saat disimpan. Analisis ulang membuat analisis baru sehingga
+        perbandingan sebelumnya tetap utuh.
       </p>
       <ResultsExplorer
         result={result}

@@ -7,16 +7,19 @@ import type { RegionFeatureCollection } from '@geobiz/data-access';
 
 /**
  * Peta wilayah tanpa tile pihak ketiga (ADR-09): hanya batas wilayah di atas latar polos.
- * Tiga gaya wilayah dibedakan: bernilai, bernilai nol, dan tanpa data (FR-A05).
+ * Keadaan data dibedakan dengan warna dan arsir: lengkap, sebagian, dan tanpa data (FR-A05).
+ * Nama wilayah ditulis langsung di peta sebagai penanda HTML, jadi tidak perlu berkas glyph.
  * Sorotan bersifat dua arah dengan tabel (FR-B07): `highlighted` berasal dari tabel,
  * `onHighlight` memberi tahu tabel ketika kursor berada di wilayah tertentu.
  */
+export type RegionStyle = 'bernilai' | 'sebagian' | 'tanpa_data' | 'di_luar';
+
 interface Props {
   geojson: RegionFeatureCollection;
   geoLevel: string;
   selected: readonly string[];
-  /** Kode wilayah dengan gaya data: 'bernilai' | 'nol' | 'tanpa_data'. */
-  valueStyles?: Readonly<Record<string, 'bernilai' | 'nol' | 'tanpa_data' | 'di_luar'>>;
+  /** Gaya data per kode wilayah. */
+  valueStyles?: Readonly<Record<string, RegionStyle>>;
   highlighted?: string | null;
   onToggle?: (code: string) => void;
   onHighlight?: (code: string | null) => void;
@@ -33,14 +36,50 @@ interface Props {
 
 const SOURCE = 'regions';
 
-const FILL: Record<string, string> = {
+// Sama dengan kelas `.swatch` di globals.css. MapLibre tidak membaca variabel CSS.
+const FILL: Record<RegionStyle, string> = {
   bernilai: '#9dbfa4',
-  nol: '#8fa8d8',
-  /** Data tidak tersedia: krem hangat. */
-  tanpa_data: '#efe3c6',
-  /** Wilayah yang tidak ikut analisis: abu netral, jelas berbeda dari krem. */
-  di_luar: '#d7dbde',
+  sebagian: '#dbe7dc',
+  tanpa_data: '#f3f5f2',
+  di_luar: '#dfe5de',
 };
+
+const HATCH: Partial<Record<RegionStyle, string>> = {
+  sebagian: '#6f9a79',
+  tanpa_data: '#8b969d',
+};
+
+/** Ubin arsir diagonal yang menyambung di tiap sisi, sejalan dengan sel `MISSING` di tabel. */
+function hatchTile(color: string): ImageData {
+  const size = 16;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new ImageData(size, size);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (const offset of [-size, 0, size]) {
+    ctx.moveTo(offset - 2, size + 2);
+    ctx.lineTo(offset + size + 2, -2);
+  }
+  ctx.stroke();
+  return ctx.getImageData(0, 0, size, size);
+}
+
+type Feature = RegionFeatureCollection['features'][number];
+
+function centerOf(feature: Feature): [number, number] {
+  const bounds = new maplibregl.LngLatBounds();
+  for (const ring of feature.geometry.coordinates) {
+    for (const [lng, lat] of ring) {
+      if (lng !== undefined && lat !== undefined) bounds.extend([lng, lat]);
+    }
+  }
+  const { lng, lat } = bounds.getCenter();
+  return [lng, lat];
+}
 
 export default function RegionMap({
   geojson,
@@ -56,13 +95,18 @@ export default function RegionMap({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const labelsRef = useRef<Map<string, HTMLElement>>(new Map());
   const readyRef = useRef(false);
-  // Peta baru siap setelah event 'load'; efek yang menulis gaya waits for this.
+  // Peta baru siap setelah event 'load'; efek yang menulis gaya menunggu ini.
   const [mapReady, setMapReady] = useState(false);
+  // Setelah pengguna menggeser peta, ukuran baru tidak lagi memusatkan ulang tampilannya.
+  const movedRef = useRef(false);
+  const levelRef = useRef(geoLevel);
   const toggleRef = useRef(onToggle);
   const highlightRef = useRef(onHighlight);
   const selectedRef = useRef(selected);
   const stylesRef = useRef(valueStyles);
+  levelRef.current = geoLevel;
   toggleRef.current = onToggle;
   highlightRef.current = onHighlight;
   selectedRef.current = selected;
@@ -73,26 +117,53 @@ export default function RegionMap({
     for (const f of geojson.features) {
       if (f.properties.geoLevel !== level) continue;
       for (const ring of f.geometry.coordinates) {
-        for (const [lng, lat] of ring) if (lng !== undefined && lat !== undefined) bounds.extend([lng, lat]);
+        for (const [lng, lat] of ring)
+          if (lng !== undefined && lat !== undefined) bounds.extend([lng, lat]);
       }
     }
     return bounds;
   };
 
   /**
-   * Urutan warna: disorot > pilihan pengguna > gaya data > default.
-   * Gaya data tetap terlihat pada wilayah yang ikut analisis, karena outline dipisah
-   * dari warna isi (FR-A05, FR-B07).
+   * Urutan warna: pilihan pengguna > gaya data > default. Sorotan memakai garis tebal,
+   * bukan warna isi, supaya gaya data tetap terbaca (FR-A05, FR-B07).
    */
   const fillExpr = (): unknown => {
     const cases: unknown[] = ['case'];
-    cases.push(['boolean', ['feature-state', 'highlighted'], false], '#e1a91a');
     cases.push(['boolean', ['feature-state', 'selected'], false], '#3a6b47');
     for (const [code, style] of Object.entries(stylesRef.current)) {
       cases.push(['==', ['get', 'code'], code], FILL[style]);
     }
     cases.push('#c3d3c5');
     return cases;
+  };
+
+  /** Arsir hanya untuk gaya yang memilikinya; dipilih lewat filter per kode wilayah. */
+  const hatchFilter = (style: RegionStyle, level: string): unknown => [
+    'all',
+    ['==', ['get', 'geoLevel'], level],
+    [
+      'in',
+      ['get', 'code'],
+      [
+        'literal',
+        Object.entries(stylesRef.current)
+          .filter(([, s]) => s === style)
+          .map(([code]) => code),
+      ],
+    ],
+  ];
+
+  const applyLevel = (map: maplibregl.Map, level: string) => {
+    map.setFilter('wilayah-isi', ['==', ['get', 'geoLevel'], level]);
+    map.setFilter('wilayah-garis', ['==', ['get', 'geoLevel'], level]);
+    for (const style of Object.keys(HATCH) as RegionStyle[]) {
+      map.setFilter(`wilayah-arsir-${style}`, hatchFilter(style, level) as never);
+    }
+    for (const f of geojson.features) {
+      const label = labelsRef.current.get(f.properties.code);
+      if (label) label.hidden = f.properties.geoLevel !== level;
+    }
   };
 
   useEffect(() => {
@@ -110,6 +181,15 @@ export default function RegionMap({
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
+    map.on('movestart', (e) => {
+      if (e.originalEvent) movedRef.current = true;
+    });
+    map.on('resize', () => {
+      if (readyRef.current && !movedRef.current) {
+        map.fitBounds(boundsFor(levelRef.current), { padding: 24, duration: 0 });
+      }
+    });
+
     map.on('load', () => {
       map.addSource(SOURCE, {
         type: 'geojson',
@@ -122,6 +202,18 @@ export default function RegionMap({
         source: SOURCE,
         paint: { 'fill-color': fillExpr() as never, 'fill-opacity': 0.95 },
       });
+      for (const [style, color] of Object.entries(HATCH)) {
+        map.addImage(`arsir-${style}`, hatchTile(color), { pixelRatio: 2 });
+        map.addLayer({
+          id: `wilayah-arsir-${style}`,
+          type: 'fill',
+          source: SOURCE,
+          paint: {
+            'fill-pattern': `arsir-${style}`,
+            'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1],
+          },
+        });
+      }
       map.addLayer({
         id: 'wilayah-garis',
         type: 'line',
@@ -129,13 +221,26 @@ export default function RegionMap({
         paint: {
           'line-color': [
             'case',
-            ['boolean', ['feature-state', 'selected'], false],
-            '#18222c',
             ['boolean', ['feature-state', 'highlighted'], false],
-            '#a8740a',
-            '#566470',
+            '#e1a91a',
+            [
+              'any',
+              ['boolean', ['feature-state', 'selected'], false],
+              ['boolean', ['feature-state', 'outline'], false],
+            ],
+            '#18222c',
+            '#8b969d',
           ],
-          'line-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1],
+          'line-width': [
+            'case',
+            ['boolean', ['feature-state', 'highlighted'], false],
+            5,
+            ['boolean', ['feature-state', 'outline'], false],
+            2.5,
+            ['boolean', ['feature-state', 'selected'], false],
+            2.5,
+            1,
+          ],
         },
       });
 
@@ -157,11 +262,20 @@ export default function RegionMap({
         });
       }
 
+      for (const f of geojson.features) {
+        const label = document.createElement('span');
+        label.className = 'map-label';
+        label.textContent = f.properties.name;
+        label.setAttribute('aria-hidden', 'true');
+        labelsRef.current.set(f.properties.code, label);
+        new maplibregl.Marker({ element: label }).setLngLat(centerOf(f)).addTo(map);
+      }
+
       map.on('click', 'wilayah-isi', (e) => {
         const code = e.features?.[0]?.properties?.code;
         if (typeof code === 'string') toggleRef.current?.(code);
       });
-      map.on('mouseenter', 'wilayah-isi', (e) => {
+      map.on('mousemove', 'wilayah-isi', (e) => {
         map.getCanvas().style.cursor = 'pointer';
         const code = e.features?.[0]?.properties?.code;
         highlightRef.current?.(typeof code === 'string' ? code : null);
@@ -172,8 +286,7 @@ export default function RegionMap({
       });
       readyRef.current = true;
       setMapReady(true);
-      map.setFilter('wilayah-isi', ['==', ['get', 'geoLevel'], geoLevel]);
-      map.setFilter('wilayah-garis', ['==', ['get', 'geoLevel'], geoLevel]);
+      applyLevel(map, geoLevel);
       map.fitBounds(boundsFor(geoLevel), { padding: 24, duration: 0 });
       for (const f of geojson.features) {
         map.setFeatureState(
@@ -185,6 +298,7 @@ export default function RegionMap({
 
     return () => {
       readyRef.current = false;
+      labelsRef.current.clear();
       map.remove();
       mapRef.current = null;
     };
@@ -194,8 +308,8 @@ export default function RegionMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
-    map.setFilter('wilayah-isi', ['==', ['get', 'geoLevel'], geoLevel]);
-    map.setFilter('wilayah-garis', ['==', ['get', 'geoLevel'], geoLevel]);
+    applyLevel(map, geoLevel);
+    movedRef.current = false;
     map.fitBounds(boundsFor(geoLevel), { padding: 24, duration: 0 });
   }, [geoLevel]);
 
@@ -207,13 +321,17 @@ export default function RegionMap({
         { source: SOURCE, id: f.properties.code },
         { selected: selected.includes(f.properties.code) },
       );
+      labelsRef.current
+        .get(f.properties.code)
+        ?.classList.toggle('selected', selected.includes(f.properties.code));
     }
-  }, [selected, geojson]);
+  }, [selected, geojson, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !readyRef.current || !mapReady) return;
     map.setPaintProperty('wilayah-isi', 'fill-color', fillExpr() as never);
+    applyLevel(map, geoLevel);
   }, [valueStyles, mapReady]);
 
   // Garis tebal menandai wilayah yang ikut analisis, terpisah dari warna isi.
@@ -222,16 +340,11 @@ export default function RegionMap({
     if (!map || !readyRef.current || !mapReady) return;
     const set = new Set(outlineCodes);
     for (const f of geojson.features) {
-      map.setFeatureState({ source: SOURCE, id: f.properties.code }, { outline: set.has(f.properties.code) });
+      map.setFeatureState(
+        { source: SOURCE, id: f.properties.code },
+        { outline: set.has(f.properties.code) },
+      );
     }
-    map.setPaintProperty('wilayah-garis', 'line-width', [
-      'case',
-      ['boolean', ['feature-state', 'outline'], false],
-      3,
-      ['boolean', ['feature-state', 'selected'], false],
-      2.5,
-      1,
-    ]);
   }, [outlineCodes, geojson, mapReady]);
 
   useEffect(() => {
@@ -260,7 +373,7 @@ export default function RegionMap({
     <div
       ref={containerRef}
       role="img"
-      aria-label="Peta wilayah. Gunakan daftar di samping sebagai alternatif."
+      aria-label="Peta wilayah. Gunakan daftar atau tabel di halaman ini sebagai alternatif."
     />
   );
 }

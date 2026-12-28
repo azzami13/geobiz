@@ -16,7 +16,9 @@ export function ExportMenu({ analysisId }: { analysisId: string }) {
     try {
       const res = await fetch(`/api/v1/analyses/${analysisId}/export.${jenis}`);
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        const body = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
         throw new Error(body?.error?.message ?? 'Berkas gagal dibuat.');
       }
       const blob = await res.blob();
@@ -37,10 +39,9 @@ export function ExportMenu({ analysisId }: { analysisId: string }) {
 
   return (
     <div className="export-menu">
-      <span className="export-label">Ekspor</span>
       <button
         type="button"
-        className="btn secondary"
+        className="btn secondary small-btn"
         disabled={busy !== null}
         onClick={() => unduh('pdf')}
       >
@@ -48,7 +49,7 @@ export function ExportMenu({ analysisId }: { analysisId: string }) {
       </button>
       <button
         type="button"
-        className="btn secondary"
+        className="btn secondary small-btn"
         disabled={busy !== null}
         onClick={() => unduh('csv')}
       >

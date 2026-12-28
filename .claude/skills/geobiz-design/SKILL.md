@@ -22,6 +22,9 @@ Pengguna: calon pengusaha/UMKM dengan literasi data menengah-rendah. Tugas utama
 - Angka selalu lewat `ValueCell` (nilai + satuan + periode + ikon + label status). Nol sah: biru bergaris. Hilang: arsir abu putus-putus. Kedaluwarsa: kunyit. Tidak valid: merah.
 - Banner kelayakan (`EligibilityBanner`) menyatakan skor tersedia atau tidak beserta alasan dan langkah berikutnya.
 - Sumber dan keterbatasan tampil dekat hasil, bukan hanya di catatan kaki.
+- Yang menonjol hanya keadaan yang perlu diperhatikan: sel `VALID` di tabel polos, selain itu berwarna atau berarsir.
+- Peta: lengkap hijau, sebagian arsir hijau, tanpa data arsir abu, dipilih hijau tua, disorot garis kunyit. Nama wilayah ditulis di peta. Legenda lewat `MapLegend`.
+- Tata letak: `.workspace` (peta + panel pilihan) untuk memilih, `.split` (judul kiri, isi kanan) untuk bagian halaman. Kotak pemberitahuan memakai latar penuh, bukan garis tebal di sisi kiri.
 - Peta tanpa tile pihak ketiga; selalu ada daftar centang sebagai alternatif.
 
 ## Dihindari
